@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Northbeam Hiring Metrics</title>
+<style>
+body{font:14px system-ui,sans-serif;margin:0;padding:16px;max-width:1000px;margin-inline:auto;color:#1a1a1a}
+h1{font-size:20px} .row{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.card{border:1px solid #ccc;border-radius:6px;padding:10px 14px;min-width:170px;flex:1}
+.card .v{font-size:24px;font-weight:600}.card .l{color:#555;font-size:12px}.d{font-size:12px}.up{color:#0a7d33}.down{color:#b3261e}
+table{border-collapse:collapse;width:100%;margin-top:8px}th,td{border-bottom:1px solid #ddd;padding:4px 8px;text-align:left}
+input,button,select{font:inherit;padding:6px} #login{max-width:320px;margin:60px auto;display:grid;gap:8px}.hidden{display:none}.err{color:#b3261e}
+</style></head><body>
+<div id="login"><h1>Northbeam sign in</h1><input id="em" placeholder="email"><input id="pw" type="password" placeholder="password"><button id="go">Sign in</button><div id="lerr" class="err"></div></div>
+<div id="app" class="hidden">
+<h1>Hiring metrics <small id="who"></small> <button id="out">Sign out</button></h1>
+<div>Period <input type="date" id="start" value="2026-01-01"> to <input type="date" id="end" value="2026-06-30"> <button id="ref">Refresh</button></div>
+<div class="row" id="kpis"></div>
+<h3>Stage conversion</h3><table id="funnel"></table>
+<h3>Requisitions in scope</h3><table id="reqs"></table>
+<h3>Candidates</h3><div><select id="stagef"><option value="">all stages</option></select></div><table id="apps"></table>
+</div>
+<script>
+// Rendering only. Every number below comes from the API (metric layer); nothing is calculated here.
+let tok=sessionStorage.getItem("tok");
+const $=id=>document.getElementById(id);
+const fmt=(v,u)=>v==null?"n/a":u==="inr"?"₹"+Number(v).toLocaleString("en-IN"):u==="percent"?v+"%":u==="days"?v+" d":Number(v).toLocaleString();
+async function api(p){const r=await fetch(p,{headers:{Authorization:"Bearer "+tok}});if(r.status===401){out();throw 0}return r.json()}
+function card(l,v,d){return `<div class="card"><div class="l">${l}</div><div class="v">${v}</div><div class="d ${d&&d.cls||""}">${d?d.t:""}</div></div>`}
+function pop(o){return o.delta==null?{t:"no prior period"}:{t:`${o.delta>0?"+":""}${o.delta} vs prior (${o.previous})`,cls:o.improved==null?"":o.improved?"up":"down"}}
+function table(el,cols,rows){$(el).innerHTML="<tr>"+cols.map(c=>`<th>${c[1]}</th>`).join("")+"</tr>"+rows.map(r=>"<tr>"+cols.map(c=>`<td>${r[c[0]]??""}</td>`).join("")+"</tr>").join("")}
+async function load(){
+ const q=`start=${$("start").value}&end=${$("end").value}`;
+ const [me,s,reqs]=await Promise.all([api("/api/me"),api("/api/summary?"+q),api("/api/requisitions")]);
+ $("who").textContent=`— ${me.name} (${me.role}, ${me.requisitions_in_scope} reqs)`;
+ $("kpis").innerHTML=[
+  card(s.unique_people.label,fmt(s.unique_people.value)),
+  card("Applications at Offer, "+s.pipeline_at_offer.params.as_of,fmt(s.pipeline_at_offer.value)),
+  card(s.time_to_hire.label,fmt(s.time_to_hire.current,"days"),pop(s.time_to_hire)),
+  card(s.hires.label,fmt(s.hires.current),pop(s.hires)),
+  card(s.offer_acceptance.label+" all-time",fmt(s.offer_acceptance.value,"percent")),
+  card("Engineering offered salary",fmt(s.engineering_offered_salary.value,"inr"))].join("");
+ table("funnel",[["f","Step"],["v","Conversion"]],s.funnel.map(f=>({f:f.from+" → "+f.to,v:fmt(f.value,"percent")})));
+ table("reqs",[["req_id","Req"],["title","Title"],["department","Dept"],["status","Status"],["headcount","HC"]],reqs);
+ loadApps();
+}
+async function loadApps(){const st=$("stagef").value;const a=await api("/api/applications?limit=100"+(st?"&stage="+st:""));
+ table("apps",[["application_id","App"],["full_name","Candidate"],["email","Email"],["req_id","Req"],["title","Role"],["current_stage","Stage"],["applied_at","Applied"]],a)}
+async function login(){const r=await fetch("/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("em").value,password:$("pw").value})});
+ if(!r.ok){$("lerr").textContent="Invalid credentials";return}tok=(await r.json()).access_token;sessionStorage.setItem("tok",tok);show()}
+function out(){sessionStorage.removeItem("tok");tok=null;$("app").classList.add("hidden");$("login").classList.remove("hidden")}
+function show(){$("login").classList.add("hidden");$("app").classList.remove("hidden");load()}
+["Applied","Screen","Interview","Offer","Hired","Rejected","Withdrawn"].forEach(s=>$("stagef").add(new Option(s,s)));
+$("go").onclick=login;$("out").onclick=out;$("ref").onclick=load;$("stagef").onchange=loadApps;if(tok)show();
+</script></body></html>
