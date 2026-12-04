@@ -12,7 +12,7 @@ Read this before touching code. Owner reviews every diff; agent does not decide 
 
 ## Hard rules
 1. Metric logic exists once (`metrics/definitions.py`). Never re-implement in api/, web/, tests (tests assert against control totals, not re-derived SQL).
-2. Row-level scope is enforced ONLY by `api/scope.py` (temp views `v_*` built per request from the verified token's user id, looked up in DB). Metric/data SQL reads `v_*` views, never `gold.*` directly. Request params never choose scope.
+2. Row-level scope is enforced ONLY by `metrics/scope.py` (temp views `v_*` built per request from the verified token's user id, looked up in DB). Metric/data SQL reads `v_*` views, never `gold.*` directly. Request params never choose scope.
 3. Pipeline must be idempotent: rerun = same row counts.
 4. Stage is history: `gold.fact_stage_history` (valid_from/valid_to). Never use `applications.current_stage` for answers (stale in 96 rows).
 5. Control totals are not adjusted; differences are explained in `docs/RECONCILIATION.md`.
