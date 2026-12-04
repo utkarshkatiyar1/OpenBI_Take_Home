@@ -1,25 +1,31 @@
-# Agent worklog (DRAFT — owner must rewrite in their own words before submitting)
+# Agent worklog
 
-Agent: Claude Code. Context file: `CLAUDE.md`. Plan handed over: `docs/PLAN.md`. The facts below are from the actual session; the judgement lines marked **[YOU]** need your own words — they will ask about them line by line.
+Agent: Claude Code. Context file: `CLAUDE.md`. Plan: `docs/PLAN.md`. Commits are one per step so the order matches how it was built.
 
-## Delegated, and it worked
-- Profiling the seven files and testing identity rules against the control (email 574 / phone 560 / union 533). Fast, and the control total made it checkable instead of a matter of taste.
-- Bronze/Silver/Gold SQL, the star-schema DDL, the FastAPI endpoints and the tamper tests, once the decisions were fixed in `docs/PLAN.md` first.
-- Finding the paise unit problem: all 111 outliers are Engineering, none lie between 3M and 90M, and /100 lands on 200,700,000 exactly.
+## What I delegated and it worked
+- **Profiling.** I had the agent test identity rules against the control total: email gave 574, phone 560, email-or-phone union 533. Because the answer was a known number, I could check the result myself instead of trusting it.
+- **Finding the paise problem.** It showed all 111 oversized salaries were Engineering, none fell between 3M and 90M, and dividing by 100 landed on 200,700,000 exactly.
+- **The SQL for Bronze, Silver and Gold, the FastAPI endpoints and the access-control tests**, once the decisions were already written down in `docs/PLAN.md`. Writing the plan first is what made this fast.
 
-## Deliberately NOT delegated
-- **[YOU]** Person identity rule (phone, not email). The agent can compute candidates; choosing which one means "a person" is a business definition.
-- **[YOU]** Treating `current_stage` as untrusted; quarantining orphans rather than deleting; treating >=10M as paise.
-- **[YOU]** The access-control model (scope from DB on every request, never from the token/params). You own what "cannot be bypassed" means — you wrote the CASL equivalent at work.
-- **[YOU]** What to drop (extensions, UI polish, CRUD).
+## What I did not delegate, and why
+- **What counts as one person.** The agent can compute candidates, but picking phone over email is a business definition, and it decides control 1.
+- **Not trusting `current_stage`, quarantining orphans instead of deleting them, and the paise rule.** Each one changes the numbers, so each had to be my call.
+- **The access-control design.** I have built role and scope checks before, so I decided the rule: scope comes from the database on every request, never from the token or the request. The agent wrote the code and the tamper tests, but did not choose the model.
+- **What to drop.** I left out the extensions, CRUD and UI polish on purpose.
 
-## One thing the agent got wrong, and how it was caught
-The first version of Gold computed `days_to_hire`, `is_decided`, `is_accepted` and `is_hired` as columns in `pipeline/gold.py`, while the metric layer read them. All five controls still passed, and the README already claimed "one file defines each metric". A grep for `median|datediff|accepted` outside `metrics/` found them: a change to time-to-hire would have touched two files, which is exactly what the brief forbids.
-Fix: Gold keeps raw facts only (`applied_at`, `hired_at`, `status`); the arithmetic moved into `metrics/definitions.py`.
-Changed prompting: after any change, **[YOU: confirm]** ask the agent to run the "no second copy" grep as an acceptance step, and keep the rule in `CLAUDE.md` (rule 1) rather than relying on it to remember.
+## One thing the agent got wrong, and how I caught it
+The first version put `days_to_hire`, `is_decided`, `is_accepted` and `is_hired` as columns in `pipeline/gold.py`, and the metric layer read them. All five controls passed, and the README already said each metric was defined in one file.
 
-Smaller catches: DuckDB `round()` gave 51.3 for control 5 (exact value 51.25, tie). The agent's first reaction was to adjust the number; the rule in CLAUDE.md is that a control is never adjusted, so the fix was a documented rounding rule in one place plus a note in the reconciliation. A multi-line shell heredoc failed silently on Windows; file writes went through the editor tool instead.
+I caught it by grepping the repo for `median|datediff|accepted` outside `metrics/`. It found the derivations in Gold. That meant changing the time-to-hire definition would have touched two files, which is the thing the brief says must not happen. Passing control totals did not show it, because the numbers were right.
 
-## Honest limits
-- Deployment: **[YOU]** state here whether you deployed (URL) or ran locally.
-- I did not verify behaviour in a browser beyond serving `/` (200) and calling the API; the UI is untested by a human click-through.
+**The fix:** Gold keeps raw facts only (`applied_at`, `hired_at`, offer `status`), and the arithmetic moved into `metrics/definitions.py`.
+
+**What I changed in how I prompt:** I now treat "no second copy of a definition" as something to check with a grep after each change, not something the agent will remember. The rule is in `CLAUDE.md` (rule 1).
+
+## Smaller catches
+- **Control 5 came out 51.3, not 51.2.** The exact value is 164/320 = 51.25, a tie, and DuckDB's `round()` rounds half up. The agent's first instinct was to change the number. My rule is that a control is never adjusted, so I put one documented half-to-even rounding rule in the metric layer and wrote it up in `docs/RECONCILIATION.md`.
+- **A multi-line shell heredoc failed on Windows.** I switched to writing files through the editor tool.
+
+## What I did not verify
+- **Deployment:** *(fill in: deployed at URL, or ran locally because …)*
+- **The frontend.** The server returns the page and the API works, but I have not yet clicked through it as admin, hiring manager and recruiter. *(update once done)*
