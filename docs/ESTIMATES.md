@@ -13,10 +13,9 @@ Estimates were set before I started coding. Actuals are **approximate and recons
 | Docs (reconciliation, worklog, README) | 1.5 | 1.5 |
 | **Total** | **13.0** | **7.25** |
 
-## Where I was most wrong (three, in order of size)
+## Where I was most wrong 
 1. **Deployment took about 15 minutes against a one-hour estimate.** The Dockerfile and `render.yaml` were quick, and the Render deploy itself took about five minutes. I had budgeted for the host fighting me and it did not.
-2. **The pipeline and API took far less time than estimated** because the hard part was deciding the rules (person identity, paise, orphans, stage history), not writing the SQL once the rules were fixed. I priced it as if I would be writing the code myself.
-3. **The frontend took longer than estimated.** I built a plain version, then reworked it for readability and structure, which I had not budgeted. The reconciliation, with its half-to-even rounding fix, also took more care than its line count suggests.
+2. **The pipeline and API took far less time than estimated** because the hard part was deciding the rules (person identity, paise, orphans, stage history), not writing the SQL once the rules were fixed. I priced it as if I would be writing the code myself. The one place I was under, not over, was the frontend: a plain version, then an unbudgeted rework.
 
 ## Note on commit timestamps
 The agent produced most of the build quickly and I committed at milestones, so the first six commits are minutes apart on 4 December. The later commits (docs rewrite, frontend rework) came in separate rounds, hours afterwards.
