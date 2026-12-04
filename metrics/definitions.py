@@ -42,21 +42,21 @@ _m(name="pipeline_at_stage", label="Applications at stage (as at date)", unit="c
 
 _m(name="time_to_hire_median_days", label="Median time to hire (days)", unit="days",
    description="Median whole calendar days from application submitted to Hired, for hires dated within [$start, $end].",
-   sql="""select median(days_to_hire) as value from v_application
-          where is_hired and cast(hired_at as date) between cast($start as date) and cast($end as date)""",
+   sql="""select median(datediff('day', cast(applied_at as date), cast(hired_at as date))) as value from v_application
+          where hired_at is not null and cast(hired_at as date) between cast($start as date) and cast($end as date)""",
    higher_is_better=False)
 
 _m(name="hires", label="Hires", unit="count",
    description="Applications that reached Hired within [$start, $end].",
    sql="""select count(*) as value from v_application
-          where is_hired and cast(hired_at as date) between cast($start as date) and cast($end as date)""",
+          where hired_at is not null and cast(hired_at as date) between cast($start as date) and cast($end as date)""",
    higher_is_better=True)
 
 _m(name="offer_acceptance_rate", label="Offer acceptance rate (%)", unit="percent",
    description="accepted / (accepted + declined) x 100; open offers excluded. If $start/$end given, by decided_at.",
-   sql="""select 100.0 * sum(case when is_accepted then 1 else 0 end) / nullif(count(*), 0) as value
+   sql="""select 100.0 * sum(case when status = 'accepted' then 1 else 0 end) / nullif(count(*), 0) as value
           from v_offer
-          where is_decided
+          where status in ('accepted', 'declined')
             and ($start is null or decided_at >= cast($start as date))
             and ($end   is null or decided_at <= cast($end as date))""",
    higher_is_better=True, decimals=1)

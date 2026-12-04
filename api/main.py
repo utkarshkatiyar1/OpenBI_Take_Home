@@ -100,7 +100,7 @@ def applications(req_id: str | None = None, stage: str | None = None, limit: int
     """Candidates against the user's requisitions. `req_id` only NARROWS within scope; a foreign req_id returns nothing."""
     with scoped(uid) as (cur, _):
         cur.execute(
-            """select a.application_id, p.full_name, p.email, r.req_id, r.title, a.applied_at, a.current_stage, a.days_to_hire
+            """select a.application_id, p.full_name, p.email, r.req_id, r.title, a.applied_at, a.current_stage
                from v_application a join v_person p on p.person_sk = a.person_sk join v_requisition r on r.req_sk = a.req_sk
                where ($req_id is null or r.req_id = $req_id) and ($stage is null or a.current_stage = $stage)
                order by a.applied_at desc, a.application_id limit $limit offset $offset""",

@@ -39,8 +39,7 @@ select row_number() over (order by a.application_id) application_sk, a.applicati
        p.person_sk, r.req_sk, a.candidate_id, a.applied_at, cast(strftime(a.applied_at,'%Y%m%d') as integer) applied_date_key,
        s.stage_sk current_stage_sk, le.derived_stage current_stage,
        a.current_stage_src source_current_stage_stale,
-       h.hired_at, case when h.hired_at is not null then datediff('day', a.applied_at::date, h.hired_at::date) end days_to_hire,
-       h.hired_at is not null is_hired
+       h.hired_at
 from silver.application a
 join silver.candidate_person cp on cp.candidate_id=a.candidate_id
 join gold.dim_person p on p.person_key=cp.person_key
@@ -63,7 +62,7 @@ join gold.dim_stage s on s.stage_name=e.to_stage;
 -- fact_offer: grain = one row per offer extended against an application tied to a valid requisition.
 create or replace table gold.fact_offer as
 select row_number() over (order by o.offer_id) offer_sk, o.offer_id, fa.application_sk, fa.req_sk, fa.person_sk,
-       o.offered_at, o.decided_at, o.status, o.status in ('accepted','declined') is_decided, o.status='accepted' is_accepted,
+       o.offered_at, o.decided_at, o.status,
        o.salary_inr, o.salary_unit_corrected, o.currency
 from silver.offer o join gold.fact_application fa on fa.application_id=o.application_id;
 

@@ -1,0 +1,19 @@
+# Reconciliation note
+
+All five figures are reproduced by `tests/test_controls.py`, reading **through the metric layer** (`metrics/definitions.py`) as an unrestricted admin. Nothing was adjusted to fit; each row says what the naive answer was and why it was wrong.
+
+| # | Control | Mine | Naive answer | What differed and what I did |
+|---|---|---|---|---|
+| 1 | Unique people | **560** | 601 records; 574 by email; 533 by email-OR-phone union | 601 candidate records. Email is derived from name (`divya.verma@...`), so namesakes share an email while being different people (4 different phones). Phone is the stable identity: 560 distinct normalised 10-digit phones. The same phone appears under different email variants and padded/upper-case names (`"  Vikram Agarwal "`, `SANYA AGARWAL`) and is one person. Linking on email OR phone transitively over-merges to 533, so I rejected it. **Residual risk:** a person who changed phone *and* email cannot be detected from this data. |
+| 2 | Applications at Offer on 2026-03-31 | **32** | 43 with orphan applications; `current_stage` column would give today's position | Answered from `gold.fact_stage_history` (interval contains the close of 31 Mar: `valid_from < 1 Apr` and `valid_to >= 1 Apr`). 11 of the 43 are applications on requisitions that do not exist, excluded per the control note. |
+| 3 | Median time to hire (days), hires Jan–Jun 2026 | **58** | 58.5 / 59.0 depending on units and on whether orphans are in | Whole calendar days (`datediff('day', applied_at::date, hired_at::date)`), 97 hires on valid requisitions. Fractional days give 58.54; including orphan-requisition hires gives 104 hires. The control is in whole days. |
+| 4 | Engineering offered salary (INR) | **200,700,000** | 20,070,000,000 (100x) | 111 Engineering offers are stored in **paise** (values 90,000,000–300,000,000; every genuine value is 900,000–3,000,000, nothing in between). Rows >= 10,000,000 are divided by 100 in Silver and flagged `salary_unit_corrected`. Summing the raw column is the plausible-looking wrong answer. Engineering is taken from the *requisition's* department (the offer sheet's own department column agrees in every row). |
+| 5 | Offer acceptance rate | **51.2** | 52.1 with orphans; 51.3 with half-up rounding | Valid requisitions only: 164 accepted / (164 + 156 declined) = **51.25 exactly**; open offers (84) excluded. 51.25 is a tie, so the published 51.2 implies half-to-even rounding. DuckDB's `round()` is half-away-from-zero and gave 51.3 until I moved rounding into one place (`compute()`, half-to-even, `decimals=1` on the metric). With orphans included the rate is 52.1. |
+
+## Other findings (not controls, but decided deliberately)
+
+- `applications.current_stage` disagrees with the last stage event in **96** applications. It is never used for answers; Gold derives the current stage from events ordered by `event_seq`. The stale value is kept on `fact_application.source_current_stage_stale` for audit.
+- 23 applications reference requisitions that do not exist (`REQ-2xxx`). They are held in `silver.quarantine_application` with a reason, counted in `gold.dq_summary`, and excluded from every Gold fact.
+- 60 candidate records have no application at all. They count towards the pool of 560 (control 1 is "the candidate pool") but are invisible to hiring managers and recruiters, who only see people with applications on their requisitions. Unique people with a valid application: 507.
+- 58 (candidate, requisition) pairs applied twice. Kept as separate applications; they are real rows in the source with their own event chains.
+- Period-over-period compares to the equal-length window before. The ATS went live in Sept 2025, so the prior window for H1 2026 is thin (9 hires): the large percentage change is real arithmetic, not a bug, and should not be read as a trend.
