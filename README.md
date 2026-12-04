@@ -65,7 +65,7 @@ offer `status`, `salary_inr`); no derived metric column exists. Check:
 ## Deployment
 
 `Dockerfile` + `render.yaml` are included (Render free web service; the warehouse is built into the image).
-**Deployed URL:** *(add here once deployed — if no free host is available, run locally as above; deployment cost is zero either way)*.
+**Deployed URL:** https://northbeam-hiring-metrics.onrender.com/ (Render free tier; it sleeps when idle, so the first request can take about a minute). Sign-in credentials are shared with the reviewer separately.
 Secrets (`JWT_SECRET`, `DEMO_PASSWORD`) come from the host's secret store, never the repo.
 
 ### What I would change before real users touched it

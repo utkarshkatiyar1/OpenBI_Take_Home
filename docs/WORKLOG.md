@@ -26,6 +26,10 @@ I caught it by grepping the repo for `median|datediff|accepted` outside `metrics
 - **Control 5 came out 51.3, not 51.2.** The exact value is 164/320 = 51.25, a tie, and DuckDB's `round()` rounds half up. The agent's first instinct was to change the number. My rule is that a control is never adjusted, so I put one documented half-to-even rounding rule in the metric layer and wrote it up in `docs/RECONCILIATION.md`.
 - **A multi-line shell heredoc failed on Windows.** I switched to writing files through the editor tool.
 
-## What I did not verify
-- **Deployment:** *(fill in: deployed at URL, or ran locally because …)*
-- **The frontend.** The server returns the page and the API works, but I have not yet clicked through it as admin, hiring manager and recruiter. *(update once done)*
+## Commit history
+The agent produced the first working build quickly and I committed at milestones, so the first six commits are only minutes apart. The docs rewrite and the frontend rework are later commits from separate rounds. I have not rewritten or backdated anything.
+
+## Deployment and verification
+- **Deployed at** https://northbeam-hiring-metrics.onrender.com/ on Render's free tier (the warehouse is built into the image). Free instances sleep when idle, so the first request after a gap can be slow.
+- **UI check.** I ran the app locally in a headless browser as the admin, a hiring manager and a recruiter. The admin sees 560 / 32 / 58 days / 51.2% and ₹200,700,000; the hiring manager sees 3 requisitions and the recruiter 9, with no console errors and no page-level horizontal scroll at phone width. I have not yet repeated this against the deployed URL.
+- **Known gaps.** The candidate table shows at most 200 rows with no pagination. The Docker image was built by Render, not tested locally by me.
